@@ -597,7 +597,7 @@ input,textarea,select{border-color:rgba(176,107,255,.3)!important}
   </div>
   <div id="ctxbar" class="ctxbar" style="display:none">
     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    Contexto: <span id="cname"></span>
+    Contexto: <span id="cname"></span><span id="ctx-sexo"></span>
     <button class="ctxclr" onclick="clrCtx()">&#10005;</button>
   </div>
   <div class="msgs" id="msgs">
@@ -612,20 +612,6 @@ input,textarea,select{border-color:rgba(176,107,255,.3)!important}
   </div>
 </div>
 </main>
-
-<div class="ov h" id="ov-rec">
-  <div class="mod">
-    <div class="mod-ttl">🎙️ Grabar consulta con IA</div>
-    <div id="rec-status" style="font-size:13px;color:var(--mt);margin-bottom:10px">Presioná Iniciar y hablá con el paciente. Se transcribe en vivo.</div>
-    <div style="font-size:11px;color:var(--mt2);margin-bottom:8px;line-height:1.4">🔒 A la IA se le envía sin nombre ni datos de contacto. Evitá decir nombres en voz alta durante la grabación.</div>
-    <div id="rec-live" style="background:var(--sf2);border:1px solid var(--bd);border-radius:var(--rs);padding:10px;min-height:120px;max-height:32vh;overflow-y:auto;font-size:13px;line-height:1.5;white-space:pre-wrap;color:var(--tx)"></div>
-    <div id="rec-result" style="display:none"></div>
-    <div class="mod-btns" id="rec-btns">
-      <button class="bcancel" onclick="closeRecModal()">Cancelar</button>
-      <button class="bconf" id="rec-toggle" onclick="toggleRec()">🎙️ Iniciar grabación</button>
-    </div>
-  </div>
-</div>
 
 <div class="ov h" id="ov-turno" onclick="clsOv('ov-turno',event)">
   <div class="mod">
@@ -666,6 +652,7 @@ input,textarea,select{border-color:rgba(176,107,255,.3)!important}
       <div><label>Cobertura</label><input type="text" id="pat-cob" placeholder="PAMI, OSDE..."></div>
       <div><label>Tel&#233;fono</label><input type="text" id="pat-tel" placeholder="11-1234-5678"></div>
     </div>
+    <label>Sexo</label><select id="pat-sexo"><option value="">— Sin indicar —</option><option value="Femenino">Femenino</option><option value="Masculino">Masculino</option></select>
     <label>Email</label><input type="text" id="pat-email" placeholder="correo@ejemplo.com">
     <label>Dirección</label><input type="text" id="pat-dir" placeholder="Calle, número, ciudad...">
     <label>Antecedentes</label>
@@ -1801,6 +1788,7 @@ function openNewPat(){
   document.getElementById('pat-mod-ttl').textContent='Nuevo paciente';
   document.getElementById('pat-id').value='';
   ['pat-nombre','pat-dni','pat-fnac','pat-cob','pat-tel','pat-email','pat-dir','pat-notas','pat-antec','pat-meds'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';}); document.getElementById('pat-dx-propio').value='';
+  const _sx=document.getElementById('pat-sexo');if(_sx)_sx.value='';
   document.getElementById('ov-pat').classList.remove('h');  setTimeout(()=>document.getElementById('pat-nombre').focus(),80);
 }
 function openEditPat(id){
@@ -1813,6 +1801,7 @@ function openEditPat(id){
   document.getElementById('pat-cob').value=p.cobertura||'';
   document.getElementById('pat-tel').value=p.telefono||'';
   document.getElementById('pat-email').value=p.email||'';
+  document.getElementById('pat-sexo').value=iaSexoNorm(p.sexo);
   document.getElementById('pat-dir').value=p.direccion||'';
   document.getElementById('pat-notas').value='';
   document.getElementById('pat-antec').value=p.antecedentes||'';
@@ -1833,6 +1822,7 @@ function savePat(){
   const dxI='';
   const notaTxt=window._sofiaMode?'':document.getElementById('pat-notas').value.trim();
   const campos={nombre,dni:document.getElementById('pat-dni').value.trim(),fecha_nac:document.getElementById('pat-fnac').value.trim(),cobertura:document.getElementById('pat-cob').value.trim(),telefono:document.getElementById('pat-tel').value.trim(),email:document.getElementById('pat-email').value.trim(),direccion:document.getElementById('pat-dir').value.trim(),antecedentes:document.getElementById('pat-antec').value.trim(),medicacion_actual:document.getElementById('pat-meds').value.trim()};
+  const _sexoSel=document.getElementById('pat-sexo').value; if(_sexoSel) campos.sexo=_sexoSel;
   if(id){
     if(id.startsWith('new_')){
       // Paciente creado por la usuaria → actualizar en extraPats directamente
@@ -1852,7 +1842,7 @@ function savePat(){
     document.getElementById('ov-pat').classList.add('h');toast('Paciente actualizado');showPt(id);
   } else {
     const newId='new_'+Date.now();
-    const newPat={id:newId,nombre,dni:document.getElementById('pat-dni').value.trim(),fecha_nac:document.getElementById('pat-fnac').value.trim(),cobertura:document.getElementById('pat-cob').value.trim(),telefono:document.getElementById('pat-tel').value.trim(),email:document.getElementById('pat-email').value.trim(),direccion:document.getElementById('pat-dir').value.trim(),antecedentes:document.getElementById('pat-antec').value.trim(),medicacion_actual:document.getElementById('pat-meds').value.trim(),diagnostico:dxI||'sin_diagnostico',confianza:'sin_datos',notas:[],edad:'',dx_propio:dxP,dx_ia:dxI};
+    const newPat={id:newId,nombre,dni:document.getElementById('pat-dni').value.trim(),fecha_nac:document.getElementById('pat-fnac').value.trim(),cobertura:document.getElementById('pat-cob').value.trim(),telefono:document.getElementById('pat-tel').value.trim(),email:document.getElementById('pat-email').value.trim(),direccion:document.getElementById('pat-dir').value.trim(),antecedentes:document.getElementById('pat-antec').value.trim(),medicacion_actual:document.getElementById('pat-meds').value.trim(),sexo:document.getElementById('pat-sexo').value,diagnostico:dxI||'sin_diagnostico',confianza:'sin_datos',notas:[],edad:'',dx_propio:dxP,dx_ia:dxI};
     if(!window._sofiaMode){
       if(dxP){dxPropio[newId]=dxP;S('dxp',dxPropio);}
       if(dxI){dxIA[newId]=dxI;S('dxi',dxIA);}
@@ -2269,8 +2259,6 @@ function showPt(id){
   };
   const sb=ce('button','btnp');sb.textContent='Guardar consulta';sb.onclick=function(){addNota(id);};
   addbox.appendChild(adlbl);addbox.appendChild(ta);addbox.appendChild(sb);det.appendChild(addbox);
-  const rb=ce('button','btnia');rb.style.cssText='margin-top:8px';rb.textContent='🎙️ Grabar consulta y resumir con IA';
-  rb.onclick=function(){openRecModal(id);};det.appendChild(rb);
 
   // Antecedentes + Medicacion
   det.appendChild(makeFieldBlock(id,'antecedentes','Antecedentes',antec));
@@ -2427,129 +2415,6 @@ function delResumenIA(pacId,rid){
   if(resumenesIA[pacId]){resumenesIA[pacId]=resumenesIA[pacId].filter(function(r){return r.id!==rid;});S('ria',resumenesIA);}
   showPt(pacId);toast('Resumen eliminado');
 }
-
-let recRecognition=null, recPatId=null, recTranscript='', recActive=false;
-
-function openRecModal(id){
-  recPatId=id;recTranscript='';recActive=false;
-  document.getElementById('rec-live').textContent='';
-  document.getElementById('rec-result').style.display='none';
-  document.getElementById('rec-result').innerHTML='';
-  document.getElementById('rec-status').textContent='Presioná Iniciar y hablá con el paciente. Se transcribe en vivo.';
-  resetRecToggle();
-  document.getElementById('ov-rec').classList.remove('h');
-}
-
-function closeRecModal(){
-  stopRecognitionHard();
-  document.getElementById('ov-rec').classList.add('h');
-}
-
-function resetRecToggle(){
-  const btns=document.getElementById('rec-btns');
-  btns.style.display='flex';btns.innerHTML='';
-  const bcanc=ce('button','bcancel');bcanc.textContent='Cancelar';bcanc.onclick=closeRecModal;
-  const btog=ce('button','bconf');btog.id='rec-toggle';btog.textContent='🎙️ Iniciar grabación';btog.onclick=toggleRec;
-  btns.appendChild(bcanc);btns.appendChild(btog);
-}
-
-function toggleRec(){ if(!recActive){startRec();} else {stopRecAndSummarize();} }
-
-function startRec(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){alert('Tu navegador no soporta dictado por voz. Probá con Chrome (Android o computadora).');return;}
-  recRecognition=new SR();
-  recRecognition.lang='es-AR';recRecognition.continuous=true;recRecognition.interimResults=true;
-  recRecognition.onresult=function(e){
-    let interim='';
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const txt=e.results[i][0].transcript;
-      if(e.results[i].isFinal){recTranscript+=txt+' ';} else {interim+=txt;}
-    }
-    const live=document.getElementById('rec-live');live.textContent=recTranscript+interim;live.scrollTop=live.scrollHeight;
-  };
-  recRecognition.onerror=function(e){
-    console.error('Speech recognition error:',e.error);
-    if(e.error==='no-speech')return;
-    document.getElementById('rec-status').textContent='Error de micrófono: '+e.error+'. Podés reintentar.';
-  };
-  recRecognition.onend=function(){ if(recActive){try{recRecognition.start();}catch(e){}} };
-  try{
-    recRecognition.start();recActive=true;
-    document.getElementById('rec-status').innerHTML='<span style="color:#EF4444">●</span> Escuchando... hablá normalmente.';
-    document.getElementById('rec-toggle').textContent='⏹ Detener y resumir con IA';
-  }catch(e){alert('No se pudo iniciar el micrófono.');}
-}
-
-function stopRecognitionHard(){
-  recActive=false;
-  if(recRecognition){try{recRecognition.onend=null;recRecognition.stop();}catch(e){}recRecognition=null;}
-}
-
-async function stopRecAndSummarize(){
-  recActive=false;
-  if(recRecognition){try{recRecognition.onend=null;recRecognition.stop();}catch(e){}}
-  const transcript=recTranscript.trim();
-  if(!transcript){
-    document.getElementById('rec-status').textContent='No se detectó audio. Cerrá e intentá de nuevo.';
-    resetRecToggle();return;
-  }
-  await runSummary(transcript);
-}
-
-async function callClaudeResumen(transcript,p){
-  const edad=p.fecha_nac?calcEdad(p.fecha_nac):(p.edad||'');
-  let sys='Sos un médico neurólogo experimentado redactando la historia clínica a partir de la transcripción de audio de una consulta real (puede tener errores de dictado, modismos argentinos y abreviaturas médicas habladas). Generá un resumen clínico claro y una impresión diagnóstica, en español, con este formato exacto:\n\nRESUMEN CLÍNICO:\n(motivo de consulta, datos relevantes mencionados, examen si se menciona, plan/indicaciones)\n\nIMPRESIÓN DIAGNÓSTICA:\n(razonamiento breve y diagnóstico/s probable/s; si no hay elementos suficientes decilo explícitamente)\n\nNo inventes datos que no estén en la transcripción.';
-  sys+='\n\nPACIENTE (anonimizado): '+iaSexoEdad(p)+(p.dx_propio?'. Dx previo: '+dl2(p.dx_propio):'');
-  const r=await fetch('https://neuroagenda-ai-proxy.dradalmaschio.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1200,system:sys,messages:[{role:'user',content:'Transcripción de la consulta:\n\n'+iaScrub(transcript,p)}]})});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const data=await r.json();
-  const txt=data.content?.map(function(c){return c.text||'';}).join('')||'';
-  if(!txt)throw new Error('respuesta vacía');
-  return txt;
-}
-
-async function runSummary(transcript){
-  document.getElementById('rec-status').textContent='Generando resumen e impresión diagnóstica con IA...';
-  document.getElementById('rec-btns').style.display='none';
-  const p=getPat(recPatId);
-  try{
-    const resumen=await callClaudeResumen(transcript,p);
-    showRecResult(transcript,resumen);
-  }catch(e){
-    document.getElementById('rec-status').textContent='Error generando el resumen ('+e.message+'). Podés reintentar.';
-    const btns=document.getElementById('rec-btns');btns.style.display='flex';btns.innerHTML='';
-    const bcanc=ce('button','bcancel');bcanc.textContent='Cancelar';bcanc.onclick=closeRecModal;
-    const bretry=ce('button','bconf');bretry.textContent='🔁 Reintentar resumen';bretry.onclick=function(){runSummary(transcript);};
-    btns.appendChild(bcanc);btns.appendChild(bretry);
-  }
-}
-
-function showRecResult(transcript,resumen){
-  document.getElementById('rec-status').textContent='Listo. Revisá el resumen antes de guardar.';
-  const res=document.getElementById('rec-result');res.innerHTML='';res.style.display='block';
-  const lbl=ce('div');lbl.style.cssText='font-size:11px;color:var(--mt);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px';lbl.textContent='Resumen generado';
-  const box=ce('div');box.style.cssText='white-space:pre-wrap;font-size:13px;line-height:1.55;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px;max-height:32vh;overflow-y:auto';box.textContent=resumen;
-  res.appendChild(lbl);res.appendChild(box);
-  const btns=document.getElementById('rec-btns');btns.style.display='flex';btns.innerHTML='';
-  const bdesc=ce('button','bcancel');bdesc.textContent='Descartar';bdesc.onclick=closeRecModal;
-  const bsave=ce('button','bconf');bsave.textContent='Guardar en el paciente';bsave.onclick=function(){saveRecResult(transcript,resumen);};
-  btns.appendChild(bdesc);btns.appendChild(bsave);
-}
-
-function saveRecResult(transcript,resumen){
-  if(!resumenesIA[recPatId])resumenesIA[recPatId]=[];
-  resumenesIA[recPatId].push({
-    id:'ria'+Date.now(),
-    fecha:new Date().toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
-    resumen:resumen,transcript:transcript
-  });
-  S('ria',resumenesIA);
-  document.getElementById('ov-rec').classList.add('h');
-  showPt(recPatId);
-  toast('Resumen de IA guardado ✓');
-}
-
 
 function completarPago(idx){
   const c=cobros[idx];if(!c)return;
@@ -3165,8 +3030,28 @@ function iaGuardar(pacId,u,a){
   S('ich',chatsIA);
   if(typeof dbxScheduleSave==='function')dbxScheduleSave();
 }
-function iaWith(id){iaCtx=getPat(id);document.getElementById('cname').textContent=iaCtx.nombre;document.getElementById('ctxbar').style.display='flex';iaCargarHist(id);sv('ia');}
-function clrCtx(){iaCtx=null;document.getElementById('ctxbar').style.display='none';iaResetView();}
+
+// ── Sexo del paciente: normaliza y permite cargarlo con un toque desde la consulta IA ──
+function iaSexoNorm(v){const t=String(v||'').trim().toLowerCase();return t.indexOf('f')===0?'Femenino':(t.indexOf('m')===0?'Masculino':'');}
+function setSexoPat(id,val){
+  if(!id||!val) return;
+  if(String(id).indexOf('new_')===0){
+    const i=extraPats.findIndex(p=>p.id===id); if(i!==-1){extraPats[i].sexo=val;S('ep',extraPats);}
+  } else { if(!patEdits[id])patEdits[id]={}; patEdits[id].sexo=val; S('pe',patEdits); }
+  if(iaCtx&&iaCtx.id===id) iaCtx=getPat(id);
+  iaSexoBar(); toast('✓ Sexo guardado');
+}
+function iaSexoBar(){
+  const el=document.getElementById('ctx-sexo'); if(!el) return;
+  if(!iaCtx){ el.innerHTML=''; return; }
+  if(iaSexoNorm(iaCtx.sexo)){ el.innerHTML='<span style="color:var(--mt2);font-size:11px;margin-left:6px">· '+iaSexoNorm(iaCtx.sexo).toLowerCase()+'</span>'; return; }
+  const id=String(iaCtx.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  el.innerHTML='<span style="margin-left:8px;font-size:11px;color:var(--mt)">Falta sexo:</span> '
+    +'<button class="ybtn" style="margin-left:4px" onclick="setSexoPat(\''+id+'\',\'Femenino\')">Fem.</button>'
+    +'<button class="ybtn" style="margin-left:4px" onclick="setSexoPat(\''+id+'\',\'Masculino\')">Masc.</button>';
+}
+function iaWith(id){iaCtx=getPat(id);document.getElementById('cname').textContent=iaCtx.nombre;iaSexoBar();document.getElementById('ctxbar').style.display='flex';iaCargarHist(id);sv('ia');}
+function clrCtx(){iaCtx=null;iaSexoBar();document.getElementById('ctxbar').style.display='none';iaResetView();}
 function chatKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
 function rsz(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
 async function sendMsg(){
@@ -4336,6 +4221,17 @@ function iaScrub(txt,p){
   t=t.replace(/\b\d{1,2}\.\d{3}\.\d{3}\b/g,'[DNI]');
   t=t.replace(/(?:\+?\d[\s.\-()]*){8,}/g,function(m){ const tr=(m.match(/[\s.\-()]*$/)||[''])[0]; const core=m.slice(0,m.length-tr.length); return /\d{8,}/.test(core.replace(/\D/g,''))?'[NÚMERO]'+tr:m; });
   if(p&&p.fecha_nac){ const f=String(p.fecha_nac).trim(); if(f.length>=6) t=t.split(f).join('[FECHA NAC]'); }
+  // 1b) Familiares/acompañantes: "hija Lorena", "esposo Carlos" -> "hija"; "Lorena (hija)" -> "(hija)"
+  const _par='hij[oa]s?|espos[oa]|marido|mujer|nuer[oa]|yerno|niet[oa]|herman[oa]|sobrin[oa]|prim[oa]|t[ií][oa]|cu[ñn]ad[oa]|madre|padre|mam[aá]|pap[aá]|suegr[oa]|pareja|compa[ñn]era?|amig[oa]|vecin[oa]|cuidador[a]?|se[ñn]ora|se[ñn]or|sra\\.?|sr\\.?|flia\\.?|familiar';
+  const _noNom=/^(alzheimer|parkinson|huntington|lewy|acv|ata|diabetes|diab[eé]tic[oa]|c[aá]ncer|demencia|epilepsia|migra[ñn]a|hta|iam|dbt|depresi[oó]n|ansiedad|ela|esclerosis|cefalea|ictus|stroke|parkinsonismo|ca|dm|dm2|sida|covid|asma|artritis|artrosis|obesidad)$/i;
+  const _cap=function(w){return /^[A-ZÁÉÍÓÚÑ][a-záéíóúüñ]+$/.test(w);};
+  try{
+    t=t.replace(new RegExp('(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])('+_par+')(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])(\\s+(?:de\\s+nombre\\s+|llamad[oa]\\s+)?)([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)(\\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)?','gi'),function(m,rel,sep,w1,w2){
+      if(!_cap(w1)||_noNom.test(w1)) return m;
+      return rel+((w2&&!(_cap(w2.trim())&&!_noNom.test(w2.trim())))?w2:'');
+    });
+    t=t.replace(new RegExp('([A-ZÁÉÍÓÚÑ][a-záéíóúüñ]+(?:\\s+[A-ZÁÉÍÓÚÑ][a-záéíóúüñ]+)?)\\s*\\(\\s*('+_par+')\\s*\\)','gi'),function(m,nom,rel){ return _noNom.test(nom)?m:'('+rel+')'; });
+  }catch(e){}
   // 2) Palabras del nombre, de la dirección y del mail del paciente (solo letras; los números sueltos de la dirección no identifican por sí solos)
   if(p){
     const pal=new Set();
@@ -4350,7 +4246,7 @@ function iaScrub(txt,p){
 function iaSexoEdad(p){
   if(!p) return '';
   const edad=p.fecha_nac?calcEdad(p.fecha_nac):(p.edad||'');
-  const sexo=(p.sexo||'').toString().trim();
+  const sexo=iaSexoNorm(p.sexo);
   return (sexo?sexo.toLowerCase():'sexo no registrado')+(edad?', '+edad+' años':', edad no registrada');
 }
 // Fecha de la nota → antigüedad aproximada (no se manda la fecha exacta)
